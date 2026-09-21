@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Zotero ChatGPT 本机连接",
+  "version": "1.1.4",
+  "description": "仅将 Chrome 的 ChatGPT 登录会话连接到本机 Zotero 侧栏。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyCyfIv0W0EF07UraEgCaGbuFlAOJFtTXW8viAAWiQrN7NYSJUMnp2I+QVHlryhZS+hhVehfU+Z+tXWkTrXcOj5TA51zVarwZ9S580fmskdrpJps6DJ54pFY0ETGyL4pPnTB6dM23hrmSuhaL9VNGmv2QZm0zNmDpsi98jbRkSmWXmfAT1QsCzNyKuAa/zv4mJtWAkj0opv1kGmiSRBsodImS9s6YghhPkNJ+gONe2nASmu5d435ZoK1wyX9C9KQEPR6QuOBtOL1wiPSGM7aAn6nJlEFnoBHHVTEKnRkAPqAQL5mVfG5JhzdNjt1WFS52jhPaEoNxLt3KcdUZyuDujwIDAQAB",
+  "permissions": [
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://*.chatgpt.com/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "http://127.0.0.1/*"
+    ]
+  }
+}

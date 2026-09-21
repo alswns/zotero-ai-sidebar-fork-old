@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "chatgpt-sidebar@zotero.local": {
+      "updates": [
+        {
+          "version": "1.1.4",
+          "update_link": "https://github.com/mohui666/zotero-chatgpt-sidebar/releases/download/v1.1.4/zotero-chatgpt-sidebar-1.1.4.xpi",
+          "update_hash": "sha256:8834a7b867b39f80cf78929afa7df6a043f472cc7286b244ca2ff1fb894926e7",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "10.0",
+              "strict_max_version": "10.0.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
