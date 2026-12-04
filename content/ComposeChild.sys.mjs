@@ -65,20 +65,26 @@ export class AISidebarComposeChild extends JSWindowActorChild {
     if (!handled) doc.execCommand('insertText', false, data.text);
     return { ok: AISidebarComposeChild.matches(editor.innerText ?? editor.textContent, data.text, handled), reason: 'partial' };
   }
-  // Rich editors reformat whitespace. Short text must match exactly (after whitespace folding); long text
-  // is checked by length plus the start, end and three interior snippets so a dropped middle is caught.
+  // Rich editors autolink URLs, curl quotes and rewrite whitespace, so compare a folded form.
+  static fold(text) {
+    return String(text).normalize('NFC')
+      .replace(/[\u200B-\u200D\uFEFF]/gu, '')
+      .replace(/[\u2018\u2019\u201A\u2032]/gu, "'")
+      .replace(/[\u201C\u201D\u201E\u2033]/gu, '"')
+      .replace(/[\u2010-\u2015\u2212]/gu, '-')
+      .replace(/\u2026/gu, '...')
+      .replace(/\s+/gu, ' ').trim();
+  }
   static matches(actual, expected, handled = false) {
-    const normalize = text => text.replace(/\s+/gu, ' ').trim();
-    const a = normalize(actual), e = normalize(expected);
+    const a = AISidebarComposeChild.fold(actual), e = AISidebarComposeChild.fold(expected);
     if (!a) return handled;
     if (a === e) return true;
-    if (e.length < PASTE_MIN) return false;
-    if (a.length < e.length * 0.98 || a.length > e.length * 1.02 + 20) return false;
+    if (a.length < e.length * 0.97 || a.length > e.length * 1.03 + 20) return false;
     const edge = Math.min(40, e.length);
     if (!a.startsWith(e.slice(0, edge)) || !a.endsWith(e.slice(-edge))) return false;
     return [0.25, 0.5, 0.75].every(at => {
       const start = Math.floor(e.length * at);
-      return a.includes(e.slice(start, start + 40));
+      return a.includes(e.slice(start, start + Math.min(40, e.length - start)));
     });
   }
 }

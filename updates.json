@@ -3,9 +3,9 @@
     "ai-sidebar@alswns.github.io": {
       "updates": [
         {
-          "version": "1.2.3",
-          "update_link": "https://github.com/alswns/zotero-ai-sidebar/releases/download/v1.2.3/zotero-ai-sidebar-1.2.3.xpi",
-          "update_hash": "sha256:72cd57f962c264a62b860d3a542e09aadf270ed2fd150bb070e0a64c814514e6",
+          "version": "1.2.4",
+          "update_link": "https://github.com/alswns/zotero-ai-sidebar/releases/download/v1.2.4/zotero-ai-sidebar-1.2.4.xpi",
+          "update_hash": "sha256:bef2289371377036278d291042b815fca271eb4dda19031f91846aa1d09feeea",
           "applications": {
             "zotero": {
               "strict_min_version": "10.0",

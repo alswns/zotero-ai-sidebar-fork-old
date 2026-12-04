@@ -43,6 +43,19 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
   assert.equal(Child.matches('<논문자료>\n\n</논문자료>', shortText), false, 'wrapper without the selection is a failure');
   assert.equal(Child.matches(shortText.replace(/\n/g, '\n\n'), shortText), true);
   assert.equal(Child.matches('', long), false);
+  // Autolinking, curly quotes, NBSP and zero-width characters must not fail the check.
+  {
+    const authors = ["Abby O'Neill", 'Linxi "Jim" Fan', 'Ada Lovelace'];
+    const ref = core.buildReference({ question: 'Q?', title: 'Open X-Embodiment', authors: ['Open X.-Embodiment Collaboration', ...authors, 'D', 'E'], year: '2025',
+      ids: { doi: '10.48550/arXiv.2310.08864' }, lang: 'ko' });
+    assert.match(ref.prompt, /저자: Abby O'Neill, Linxi "Jim" Fan, Ada Lovelace 외/);
+    assert.doesNotMatch(ref.prompt, /Collaboration|, D/);
+    assert.ok(ref.prompt.indexOf('arxiv.org/abs/2310.08864') < ref.prompt.indexOf('doi.org/10.48550'));
+    const edited = ref.prompt.replace(/'/g, '\u2019').replace(/"/g, '\u201D').replace(/\n\n/g, '\n\u00a0\n').replace('Open', 'Op\u200Ben');
+    assert.equal(Child.matches(edited, ref.prompt), true);
+    assert.equal(Child.matches(edited.replace(/Link: \S+\n?/g, ''), ref.prompt), false);
+  }
+  assert.equal(core.buildReference({ question: 'Q', authors: ['Only Collab Collaboration'], ids: {}, abstract: 'a' }).prompt.includes('Only Collab Collaboration'), true);
   assert.equal(Child.matches('', long, true), true, 'site consumed the paste itself');
 
   function run({ onPaste, text }) {

@@ -1,3 +1,9 @@
+# v1.2.4 — Summarize paper insertion fix
+
+- **Root cause:** v1.2.3 required short text to match exactly after insertion. AI editors autolink URLs, curl quotes (O'Neill, "Jim") and rewrite whitespace, so the check failed and the prompt went to the clipboard instead. The check now folds NFC, quotes, dashes, NBSP/zero-width characters and whitespace, then compares start/middle/end snippets (length ±3%). Nothing is ever inserted twice.
+- Prompts list at most the first 3 authors followed by "et al." / "외" / "等" (collaboration names are skipped).
+- arXiv DOIs (10.48550/arXiv.*) also add an https://arxiv.org/abs/ link, listed first.
+
 # v1.2.3 — Link-based paper summary, selection fix
 
 - **Summarize paper** no longer extracts or pastes the PDF text. It asks the AI to summarize from the title, authors, year and an https://doi.org/ link (else item URL, arXiv, PubMed, ISBN; with none of these, the abstract and a notice).
