@@ -111,5 +111,26 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
   assert.equal(sites.promptURL(chat, 'x'.repeat(7000)), null);
   assert.equal(sites.promptURL(sites.resolve('gemini'), 'x'), null);
   assert.equal(sites.resolve('claude').urlSends, false);
+  // Selection prompt: page, context, link, short-selection wording.
+  {
+    const pageText = 'Intro text. ' + 'word '.repeat(200) + 'Emergent skills evaluation We test transfer. ' + 'tail '.repeat(200);
+    const ctx = core.contextAround(pageText, 'Emergent skills evaluation');
+    assert.ok(ctx.before.length <= 500 && ctx.after.length <= 500 && ctx.before.length > 100 && ctx.after.startsWith('We test transfer'));
+    assert.equal(core.contextAround(pageText, 'not on this page'), null);
+    assert.equal(core.contextAround('', 'x'), null);
+    const args = { question: 'LONGQ', shortQuestion: 'SHORTQ', title: 'T', authors: ['A', 'B', 'C', 'D'], year: '2025',
+      ids: { doi: '10.48550/arXiv.2310.08864' }, page: '7', context: ctx, lang: 'ko', source: 'src' };
+    let r = core.buildSelection({ ...args, text: 'Emergent skills evaluation' });
+    assert.ok(r.prompt.startsWith('SHORTQ'));
+    assert.match(r.prompt, /페이지: 7/);
+    assert.match(r.prompt, /저자: A, B, C 외/);
+    assert.match(r.prompt, /arxiv\.org\/abs\/2310\.08864/);
+    assert.match(r.prompt, /\[\[Emergent skills evaluation\]\]/);
+    assert.match(r.prompt, /<논문자료>\nEmergent skills evaluation\n<\/논문자료>/);
+    r = core.buildSelection({ ...args, text: 'one two three four five six seven eight nine', context: null, page: '', ids: {}, lang: 'en' });
+    assert.ok(r.prompt.startsWith('LONGQ'));
+    assert.doesNotMatch(r.prompt, /Page:|\[\[|Link:/);
+    assert.throws(() => core.buildSelection({ ...args, text: '  ' }));
+  }
   console.log('compose tests passed');
 })().catch(error => { console.error(error); process.exit(1); });

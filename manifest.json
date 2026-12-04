@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Zotero AI Sidebar",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Use ChatGPT, Claude, Gemini, Perplexity, Copilot or a custom AI site in the Zotero reader sidebar. English / 한국어 / 中文, with a configurable toggle shortcut.",
   "author": "Zotero AI Sidebar contributors (fork of mohui666/zotero-chatgpt-sidebar)",
   "icons": {

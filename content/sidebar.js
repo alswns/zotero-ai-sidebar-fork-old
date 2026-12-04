@@ -222,8 +222,11 @@ var AISidebar = class {
       if (source === 'selection') {
         const text = (context.selection || '').trim();
         if (!text) { this.setStatus('needSelection'); return; }
-        await this.compose(AICore.buildPrompt({ title: metadata.title, text, source: this.t('selectionSource'),
-          lang: AILocale.lang, question: this.t('selQuestion') }));
+        const { prompt, link } = AICore.buildSelection({ ...metadata, lang: AILocale.lang, text,
+          question: this.t('selQuestion'), shortQuestion: this.t('selQuestionShort'), source: this.t('selectionSource'),
+          page: context.page, context: AICore.contextAround(context.pageText, text) });
+        Zotero.debug(`[aisidebar] selection prompt chars=${prompt.length} page=${context.page || '-'} context=${/\[\[/.test(prompt)} link=${link?.kind || '-'}`);
+        await this.compose(prompt);
       } else {
         // Hand over identifiers and a link rather than the paper text; instant and nothing large is pasted.
         const { prompt, link } = AICore.buildReference({ ...metadata, lang: AILocale.lang, question: this.t('fullQuestion') });

@@ -167,7 +167,17 @@ async function startup({ id, rootURI, version }, reason) {
         || (this.lastSelection?.itemID === reader.itemID ? this.lastSelection.text : '');
       let item = reader ? Zotero.Items.get(reader.itemID) : null;
       if (!item) item = main.ZoteroPane.getSelectedItems()[0] || null;
-      return { item, reader, selection };
+      let details = { page: '', pageText: '' };
+      if (reader) {
+        details = this.selectionDetails(reader);
+        const last = this.lastSelection;
+        // Reading the live selection can fail once the sidebar has focus; fall back to what the popup saw.
+        if (last?.itemID === reader.itemID && (!details.page || !details.pageText)
+            && (!selection || selection === last.text)) {
+          details = { page: details.page || last.page || '', pageText: details.pageText || last.pageText || '' };
+        }
+      }
+      return { item, reader, selection, ...details };
     },
     selectedText(reader) {
       try {
@@ -178,6 +188,24 @@ async function startup({ id, rootURI, version }, reason) {
         if (annotation?.text) return annotation.text;
         return internal?._primaryView?._iframeWindow?.getSelection()?.toString() || "";
       } catch (_) { return ""; }
+    },
+    // Page number and nearby page text for a selection; both are best effort and may be empty.
+    selectionDetails(reader, doc = null, annotation = null) {
+      const out = { page: '', pageText: '' };
+      try {
+        const internal = reader?._internalReader;
+        const state = internal?._state;
+        annotation = annotation || state?.primaryViewSelectionPopup?.annotation || state?.secondaryViewSelectionPopup?.annotation;
+        if (annotation?.pageLabel) out.page = String(annotation.pageLabel);
+        else if (Number.isInteger(annotation?.position?.pageIndex)) out.page = String(annotation.position.pageIndex + 1);
+        const selection = (doc || internal?._primaryView?._iframeWindow?.document)?.getSelection?.();
+        const node = selection?.anchorNode;
+        const element = node?.nodeType === 1 ? node : node?.parentElement;
+        const pageEl = element?.closest?.('.page');
+        out.pageText = pageEl?.querySelector?.('.textLayer')?.textContent || '';
+        if (!out.page && pageEl?.dataset?.pageNumber) out.page = pageEl.dataset.pageNumber;
+      } catch (_) {}
+      return out;
     },
     async describeItem(item) {
       if (!item) return { title: this.t('freeAsk'), abstract: "", ids: {}, authors: [], year: "" };
@@ -296,7 +324,10 @@ async function startup({ id, rootURI, version }, reason) {
   Promise.resolve(AISidebarAddon.prefPane).catch(error => Zotero.logError(error));
   for (const win of Zotero.getMainWindows()) AISidebarAddon.addWindow(win);
   AISidebarAddon.on("renderTextSelectionPopup", ({ reader, doc, params, append }) => {
-    if (params.annotation?.text) AISidebarAddon.lastSelection = { itemID: reader.itemID, text: params.annotation.text };
+    if (params.annotation?.text) {
+      AISidebarAddon.lastSelection = { itemID: reader.itemID, text: params.annotation.text,
+        ...AISidebarAddon.selectionDetails(reader, doc, params.annotation) };
+    }
     const button = doc.createElement("button");
     button.className = "aisidebar-injected";
     button.textContent = AISidebarAddon.t('popupButton', { site: AISidebarAddon.siteLabel() });

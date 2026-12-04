@@ -1,3 +1,7 @@
+# v1.2.6 — Selection prompt with page and context
+
+- "Explain selection" now includes the page number, about ±500 characters of surrounding page text (a separate labeled block), the first 3 authors and the paper link (arXiv first when available). Selections under 8 words ask to explain the term or section in the context of the paper. Page/context are best effort; line numbers are omitted.
+
 # v1.2.5 — Diagnostics and robust insertion
 
 - Every compose attempt is logged as `[aisidebar] compose …` (site, reply, matched selector, tag, inserted/expected length, ms). The status line shows the failure reason.
