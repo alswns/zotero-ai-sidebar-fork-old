@@ -30,6 +30,10 @@ var AICore = {
     }
     return parts.join("\n\n");
   },
+  // True only when the full-text index covers every page of the PDF.
+  indexComplete(pages) {
+    return !!pages && pages.total > 0 && pages.indexed === pages.total;
+  },
   transfer(prompt) {
     // Keep long documents off URLs, and never truncate the user's material.
     const encoded = encodeURIComponent(prompt);

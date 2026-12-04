@@ -45,6 +45,13 @@ var AISites = {
     if (!url || !this.ownsHost(site, url.hostname) || url.port || url.pathname.length > 200) return null;
     return url.origin + url.pathname;
   },
+  // Match patterns for the actor: every built-in site plus the custom host, if valid.
+  actorMatches(customURL) {
+    const hosts = new Set(Object.values(this.sites).flatMap(site => site.hosts));
+    const custom = this.parseURL(customURL);
+    if (custom) hosts.add(custom.hostname);
+    return [...hosts].map(host => `https://${host}/*`);
+  },
   bridgeDomains(site) { return site.bridge || []; }
 };
 if (typeof module !== 'undefined') module.exports = AISites;

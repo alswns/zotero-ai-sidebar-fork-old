@@ -12,7 +12,7 @@ English · [한국어](#한국어) · [Chrome bridge](chrome-bridge/README.md) �
 - **Choose your AI site** in *Settings → AI Sidebar*: ChatGPT, Claude, Gemini, Perplexity, Copilot, or a custom `https://` URL. Each site remembers its last chat.
 - **Explain selection / Summarize paper**: fills the site's input box; never auto-sends, never overwrites an existing draft (the text is copied instead).
 - **Languages**: English, 한국어, 中文. Default follows Zotero's language (Korean for `ko*`, Chinese for `zh*`, otherwise English). Menus, the sidebar and the prompts sent to the AI all follow the choice.
-- **Toggle shortcut**: **⌘E** on macOS, **Ctrl+E** on Windows/Linux by default. Record any other combination in *Settings → AI Sidebar*; combinations already used by Zotero or the OS are rejected. Works while a PDF is focused. `⌘/Ctrl+Shift+G` still opens the sidebar.
+- **Toggle shortcut**: **⌘E** on macOS, **Ctrl+E** on Windows/Linux by default. Record any other combination in *Zotero → Settings → AI Sidebar* (macOS: **Zotero menu → Settings… / ⌘,**; Windows/Linux: **Edit → Settings**), or open it from **Tools → AI Sidebar Settings…**; combinations already used by Zotero or the OS are rejected. Works while a PDF is focused. `⌘/Ctrl+Shift+G` still opens the sidebar.
 - **Optional Chrome login bridge** for ChatGPT, Claude and Perplexity (see below).
 
 ## Site support notes
@@ -47,7 +47,7 @@ No API keys, telemetry or third-party servers. Paper text goes only to the websi
 Needs Python 3.9+, Node.js 22+, OpenSSL. No npm dependencies.
 
 ```sh
-for t in core shortcut i18n bridge bridge-server; do node $t.test.cjs; done
+for t in core compose shortcut i18n bridge bridge-server; do node $t.test.cjs; done
 python3 build.py && python3 scripts/verify_public.py
 ```
 
@@ -59,7 +59,7 @@ Zotero 리더 옆 사이드바에서 **ChatGPT, Claude, Gemini, Perplexity, Micr
 
 - **언어**: 설정 → AI Sidebar에서 English / 한국어 / 中文 선택 (기본값: Zotero 언어를 따름, `ko*`이면 한국어).
 - **사이트 선택**: 같은 설정 화면에서 AI 사이트를 고릅니다. 사용자 지정 URL은 `https://`만 허용됩니다.
-- **단축키**: 사이드바 열기/닫기 기본값은 macOS **⌘E**, Windows/Linux **Ctrl+E**. 설정 화면에서 "기록"을 누르고 원하는 조합을 누르면 변경됩니다. Zotero/시스템에서 이미 쓰는 조합은 거부됩니다. "사용 안 함"으로 끌 수 있습니다.
+- **단축키**: 사이드바 열기/닫기 기본값은 macOS **⌘E**, Windows/Linux **Ctrl+E**. **Zotero → 설정(⌘,) → AI 사이드바**(또는 **도구 → AI 사이드바 설정…**)에서 "기록"을 누르고 원하는 조합을 누르면 변경됩니다. Zotero/시스템에서 이미 쓰는 조합은 거부됩니다. "사용 안 함"으로 끌 수 있습니다.
 - 선택 영역 설명 / 논문 요약은 입력창에 내용을 넣기만 하며 자동 전송하지 않습니다. 입력창을 찾지 못하면 클립보드에 복사합니다.
 - Chrome 로그인 연결은 ChatGPT, Claude, Perplexity만 지원합니다.
 

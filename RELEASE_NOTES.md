@@ -1,3 +1,16 @@
+# v1.2.1 — Faster selection explanation and paper summary
+
+- Long text is inserted with a single synthetic paste instead of `insertText`, which stalled rich editors on whole papers. Falls back to `insertText` only if nothing was inserted.
+- The composer is polled every 120 ms (was 500 ms); an unusable page now falls back to the clipboard immediately instead of retrying for 15 s.
+- The insertion check no longer reports a false "partial" when the editor only reformats whitespace.
+- The 500,000 character cap was raised to 20,000,000 so long papers are no longer rejected; nothing is truncated.
+- Full text comes from Zotero's index when every page is indexed, otherwise from the PDF worker; it is prefetched in the background while the sidebar is open and concurrent requests share one extraction.
+- **Fix:** the page-side composer was registered for chatgpt.com only, so Claude, Gemini, Perplexity, Copilot and custom sites always waited ~15 s and fell back to the clipboard. It now covers every selected site.
+- **Fix:** the toggle shortcut (⌘E / Ctrl+E) now uses capture-phase key handlers on the main window, reader frames and the AI page itself instead of a XUL key; on a non-reader tab it jumps back to the last reader or shows a notice. The preferences text spells out "click Record first, then press the keys".
+- The top-right button, reader toolbar button and selection popup now show the selected site's name.
+- Settings are now reachable from **Tools → AI Sidebar Settings…** (also Zotero → Settings → AI Sidebar). Registration errors are logged.
+Files: `zotero-ai-sidebar-1.2.1.xpi` (Zotero), `chrome-bridge-1.2.1.zip` (optional), `SHA256SUMS`.
+
 # v1.2.0 — Zotero AI Sidebar
 
 Fork of mohui666/zotero-chatgpt-sidebar (MIT) with a new add-on ID.

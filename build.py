@@ -11,7 +11,7 @@ RUNTIME_FILES = [
     "content/i18n.js", "content/sites.js", "content/shortcut.js", "content/preferences.js", "content/prefs.xhtml",
     "content/core.js", "content/bridge-config.js", "content/bridge-policy.js",
     "content/chrome-bridge.js", "content/sidebar.js",
-    "content/ComposeChild.sys.mjs", "content/icon.svg",
+    "content/ComposeChild.sys.mjs", "content/ComposeParent.sys.mjs", "content/icon.svg",
 ]
 BRIDGE_FILES = ["manifest.json", "background.js", "README.md"]
 REPOSITORY = "https://github.com/alswns/zotero-ai-sidebar"

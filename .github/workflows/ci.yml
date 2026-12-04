@@ -23,6 +23,7 @@ jobs:
           node --check content/shortcut.js
           node --check content/preferences.js
           node core.test.cjs
+          node compose.test.cjs
           node shortcut.test.cjs
           node i18n.test.cjs
           node bridge.test.cjs

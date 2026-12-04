@@ -45,3 +45,17 @@ assert.equal(sites.restorableURL(chat, 'https://chatgpt.com/c/abc?x=1#y'), 'http
 assert.equal(sites.restorableURL(chat, 'https://evil.example/c/abc'), null);
 assert.equal(sites.restorableURL(chat, 'http://chatgpt.com/'), null);
 console.log('PASS: shortcut parsing, recording, conflicts and site resolution.');
+
+// Key-event matching used by the window, reader and sidebar-page handlers.
+{
+  const ev = (code, mods = {}) => ({ code, metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...mods });
+  assert.equal(sc.fromEvent(ev('KeyE', { metaKey: true }), true), sc.defaultFor());
+  assert.equal(sc.fromEvent(ev('KeyE', { ctrlKey: true }), false), sc.defaultFor());
+  assert.equal(sc.fromEvent(ev('KeyE', { ctrlKey: true }), true), 'control+E', 'Ctrl+E is not the Mac default');
+  assert.notEqual(sc.fromEvent(ev('KeyE'), true), sc.defaultFor(), 'bare E never toggles');
+  assert.notEqual(sc.fromEvent(ev('KeyE', { metaKey: true, shiftKey: true }), true), sc.defaultFor());
+  const matches = sites.actorMatches('https://ai.example.org/chat');
+  for (const host of ['chatgpt.com', 'claude.ai', 'gemini.google.com', 'www.perplexity.ai', 'copilot.microsoft.com', 'ai.example.org'])
+    assert.ok(matches.includes(`https://${host}/*`), host + ' needs the compose actor');
+  assert.ok(!sites.actorMatches('http://insecure.test').some(m => m.includes('insecure.test')));
+}

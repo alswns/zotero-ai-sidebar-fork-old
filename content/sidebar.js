@@ -1,4 +1,6 @@
 var AISidebar = class {
+  static COMPOSE_INTERVAL = 120;
+  static COMPOSE_ATTEMPTS = 125;
   constructor(addon, win) {
     this.addon = addon;
     this.win = win;
@@ -151,13 +153,14 @@ var AISidebar = class {
     this.show();
     this.setStatus('composing');
     const request = this.request = (this.request || 0) + 1;
-    for (let attempt = 0; attempt < 30; attempt++) {
+    for (let attempt = 0; attempt < AISidebar.COMPOSE_ATTEMPTS; attempt++) {
       if (this.destroyed || request !== this.request) return;
       try {
         const result = await this.browser.browsingContext.currentWindowGlobal
           .getActor('AISidebarCompose').sendQuery('compose', {
             text, origin: new URL(this.site.url).origin, selectors: this.site.composer });
         if (result?.ok) { this.setStatus('composed'); return; }
+        if (result?.reason === 'unavailable') break;
         if (result?.reason === 'draft') {
           this.addon.copy(text);
           this.setStatus('draft'); return;
@@ -167,7 +170,7 @@ var AISidebar = class {
           this.setStatus('partial'); return;
         }
       } catch (_) {}
-      await new Promise(resolve => this.win.setTimeout(resolve, 500));
+      await new Promise(resolve => this.win.setTimeout(resolve, AISidebar.COMPOSE_INTERVAL));
     }
     this.addon.copy(text);
     this.setStatus('copied');

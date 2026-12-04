@@ -85,6 +85,7 @@
     render();
     window.addEventListener('keydown', onKeyDown, true);
     $('record').addEventListener('command', () => { recording = !recording; message(''); render(); });
+    $('shortcut').addEventListener('click', () => { if (!recording) { recording = true; message(''); render(); } });
     $('clear').addEventListener('command', () => saveShortcut(''));
     $('reset').addEventListener('command', () => saveShortcut(AIShortcut.defaultFor()));
     $('language').addEventListener('change', () => {
