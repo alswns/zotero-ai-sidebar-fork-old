@@ -30,6 +30,10 @@ var AICore = {
     }
     return parts.join("\n\n");
   },
+  shortName(name, max = 16) {
+    const chars = [...String(name)];
+    return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : chars.join('');
+  },
   // True only when the full-text index covers every page of the PDF.
   indexComplete(pages) {
     return !!pages && pages.total > 0 && pages.indexed === pages.total;

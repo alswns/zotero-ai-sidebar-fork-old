@@ -1,3 +1,9 @@
+# v1.2.2 — Top-right button no longer truncated
+
+- The toolbar button now sizes to its label (no "Ch…" cropping); long custom hostnames are shortened to 16 characters. The reader toolbar and selection popup buttons use the same short name.
+
+Files: `zotero-ai-sidebar-1.2.2.xpi` (Zotero), `chrome-bridge-1.2.2.zip` (optional), `SHA256SUMS`.
+
 # v1.2.1 — Faster selection explanation and paper summary
 
 - Long text is inserted with a single synthetic paste instead of `insertText`, which stalled rich editors on whole papers. Falls back to `insertText` only if nothing was inserted.

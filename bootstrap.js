@@ -94,12 +94,13 @@ async function startup({ id, rootURI, version }, reason) {
         }
       }
     },
-    siteLabel() { return AILocale.site.name || 'AI'; },
+    // Short label for buttons: custom hostnames are capped so the toolbar stays compact.
+    siteLabel() { return AICore.shortName(AILocale.site.name || 'AI'); },
     // Updates buttons already injected into open readers after the site or language changes.
     refreshReaderButtons() {
       for (const reader of Zotero.Reader._readers || []) {
         try {
-          reader._iframeWindow.document.querySelectorAll('.aisidebar-toolbar-button').forEach(b => { b.textContent = this.t('toolbarButton'); });
+          reader._iframeWindow.document.querySelectorAll('.aisidebar-toolbar-button').forEach(b => { b.textContent = this.t('toolbarButton', { site: this.siteLabel() }); });
         } catch (_) {}
       }
     },
@@ -274,7 +275,8 @@ async function startup({ id, rootURI, version }, reason) {
         const button = doc.createXULElement('toolbarbutton');
         button.id = 'aisidebar-toggle';
         button.setAttribute('label', this.siteLabel());
-        button.style.cssText = 'min-width:36px;margin:0 4px;padding:2px 5px;font-size:11px;';
+        button.setAttribute('crop', 'none');
+        button.style.cssText = 'flex:none;width:auto;min-width:max-content;margin:0 4px;padding:2px 6px;font-size:11px;white-space:nowrap;';
         button.addEventListener('command', () => this.toggle(win));
         toolbar.prepend(button);
       }
@@ -338,7 +340,7 @@ async function startup({ id, rootURI, version }, reason) {
     if (params.annotation?.text) AISidebarAddon.lastSelection = { itemID: reader.itemID, text: params.annotation.text };
     const button = doc.createElement("button");
     button.className = "aisidebar-injected";
-    button.textContent = AISidebarAddon.t('popupButton');
+    button.textContent = AISidebarAddon.t('popupButton', { site: AISidebarAddon.siteLabel() });
     button.title = AISidebarAddon.t('popupTitle');
     button.style.cssText = "padding:5px 10px;margin:4px;border:1px solid #147d64;border-radius:6px;color:#147d64;background:transparent;cursor:pointer;font-size:12px";
     button.addEventListener("click", () => AISidebarAddon.show(reader, params.annotation?.text || ""));
@@ -348,7 +350,7 @@ async function startup({ id, rootURI, version }, reason) {
     setTimeout(() => AISidebarAddon.attachReaderKeys(), 500);
     const button = doc.createElement("button");
     button.className = "aisidebar-injected aisidebar-toolbar-button";
-    button.textContent = AISidebarAddon.t('toolbarButton');
+    button.textContent = AISidebarAddon.t('toolbarButton', { site: AISidebarAddon.siteLabel() });
     button.title = AISidebarAddon.t('toolbarTitle');
     button.setAttribute("aria-label", AISidebarAddon.t('toolbarTitle'));
     button.style.cssText = "padding:3px 8px;margin:0 4px;border:1px solid #8886;border-radius:5px;color:inherit;background:transparent;cursor:pointer;font-size:12px;white-space:nowrap";

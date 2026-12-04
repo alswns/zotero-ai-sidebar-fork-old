@@ -5,6 +5,9 @@ assert.equal(core.indexComplete({ indexed: 12, total: 12 }), true);
 assert.equal(core.indexComplete({ indexed: 100, total: 240 }), false, 'partially indexed text must not be used');
 assert.equal(core.indexComplete({ indexed: 0, total: 0 }), false);
 assert.equal(core.indexComplete(null), false);
+assert.equal(core.shortName('Perplexity'), 'Perplexity');
+assert.equal(core.shortName('very-long-hostname.example.org'), 'very-long-hostn…');
+assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
 
 (async () => {
   globalThis.JSWindowActorChild = class {};
