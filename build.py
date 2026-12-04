@@ -8,12 +8,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 RUNTIME_FILES = [
     "manifest.json", "bootstrap.js", "LICENSE",
+    "content/i18n.js", "content/sites.js", "content/shortcut.js", "content/preferences.js", "content/prefs.xhtml",
     "content/core.js", "content/bridge-config.js", "content/bridge-policy.js",
     "content/chrome-bridge.js", "content/sidebar.js",
     "content/ComposeChild.sys.mjs", "content/icon.svg",
 ]
 BRIDGE_FILES = ["manifest.json", "background.js", "README.md"]
-REPOSITORY = "https://github.com/mohui666/zotero-chatgpt-sidebar"
+REPOSITORY = "https://github.com/alswns/zotero-ai-sidebar"
 
 
 def archive(target, entries):
@@ -35,7 +36,7 @@ def main():
     bridge = json.loads((ROOT / "chrome-bridge/manifest.json").read_text(encoding="utf-8"))
     output = ROOT / "dist"
     output.mkdir(exist_ok=True)
-    xpi = output / f"zotero-chatgpt-sidebar-{version}.xpi"
+    xpi = output / f"zotero-ai-sidebar-{version}.xpi"
     chrome_zip = output / f"chrome-bridge-{bridge['version']}.zip"
     archive(xpi, [(name, ROOT / name) for name in RUNTIME_FILES])
     archive(chrome_zip, [("chrome-bridge/" + name, ROOT / "chrome-bridge" / name)

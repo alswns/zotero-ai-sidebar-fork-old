@@ -19,12 +19,12 @@ const scope = vm.createContext({
 });
 for (const file of ['bridge-config.js','bridge-policy.js','chrome-bridge.js'])
   vm.runInContext(fs.readFileSync('content/'+file,'utf8'),scope);
-const bridge = new scope.AskGPTChromeBridge(()=>{});
+const bridge = new scope.AIChromeBridge(()=>{});
 assert.equal(bridge.start({crypto:require('node:crypto').webcrypto,setTimeout(){},clearTimeout(){}}), 'http://127.0.0.1:40000/pair');
 assert.deepEqual(primaryIdentity,['http','127.0.0.1',40000]);
 bridge.port=40000; bridge.token='synthetic-test-only'; bridge.expiresAt=Date.now()+10000;
 bridge.timerWin={setTimeout(){},clearTimeout(){}};
-const headers={Host:'127.0.0.1:40000',Origin:'chrome-extension://'+scope.AskGPTBridgeConfig.extensionID,
+const headers={Host:'127.0.0.1:40000',Origin:'chrome-extension://'+scope.AIBridgeConfig.extensionID,
   Authorization:'Bearer synthetic-test-only','Content-Type':'application/json'};
 function request(method='POST') {return {method,bodyInputStream:{},
   hasHeader:k=>k in headers,getHeader:k=>headers[k]};}

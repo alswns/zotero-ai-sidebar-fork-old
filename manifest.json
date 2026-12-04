@@ -1,17 +1,17 @@
 {
   "manifest_version": 2,
-  "name": "Zotero ChatGPT Sidebar",
-  "version": "1.1.4",
-  "description": "在 Zotero 侧栏直接使用 ChatGPT 网页，支持通过本机 Chrome 扩展复用登录。",
-  "author": "Zotero ChatGPT Sidebar contributors",
+  "name": "Zotero AI Sidebar",
+  "version": "1.2.0",
+  "description": "Use ChatGPT, Claude, Gemini, Perplexity, Copilot or a custom AI site in the Zotero reader sidebar. English / 한국어 / 中文, with a configurable toggle shortcut.",
+  "author": "Zotero AI Sidebar contributors (fork of mohui666/zotero-chatgpt-sidebar)",
   "icons": {
     "48": "content/icon.svg",
     "96": "content/icon.svg"
   },
   "applications": {
     "zotero": {
-      "id": "chatgpt-sidebar@zotero.local",
-      "update_url": "https://raw.githubusercontent.com/mohui666/zotero-chatgpt-sidebar/main/updates.json",
+      "id": "ai-sidebar@alswns.github.io",
+      "update_url": "https://raw.githubusercontent.com/alswns/zotero-ai-sidebar/main/updates.json",
       "strict_min_version": "10.0",
       "strict_max_version": "10.0.*"
     }

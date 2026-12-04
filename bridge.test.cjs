@@ -23,16 +23,16 @@ assert.throws(()=>policy.normalizeCookies(Array(121).fill(cookie),1000));
 
 (async()=>{
   global.JSWindowActorChild = class {};
-  const {AskChatGPTComposeChild} = await import('./content/ComposeChild.sys.mjs');
-  const actor = new AskChatGPTComposeChild();
+  const {AISidebarComposeChild} = await import('./content/ComposeChild.sys.mjs');
+  const actor = new AISidebarComposeChild();
   const editor = {textContent:'',focus(){}};
   let inserted = '';
   actor.document = {location:{origin:'https://chatgpt.com'},querySelector:()=>editor,
     execCommand(command,_,text){ assert.equal(command,'insertText'); inserted=text; editor.textContent=text; return true; }};
   const text = '中文 & <材料>\n'.repeat(6000);
-  assert.equal(actor.receiveMessage({name:'compose',data:{text}}).ok,true);
+  assert.equal(actor.receiveMessage({name:'compose',data:{origin:'https://chatgpt.com',selectors:['#prompt'],text}}).ok,true);
   assert.equal(inserted,text);
-  assert.equal(actor.receiveMessage({name:'compose',data:{text:'replacement'}}).reason,'draft');
+  assert.equal(actor.receiveMessage({name:'compose',data:{origin:'https://chatgpt.com',selectors:['#prompt'],text:'replacement'}}).reason,'draft');
   assert.equal(editor.textContent,text);
   editor.textContent='';
   actor.document.execCommand=(command,_,value)=>{
@@ -41,15 +41,15 @@ assert.throws(()=>policy.normalizeCookies(Array(121).fill(cookie),1000));
     return true;
   };
   const paragraphs='中文材料\n\nA complete paragraph\n\n</文献材料>';
-  assert.equal(actor.receiveMessage({name:'compose',data:{text:paragraphs}}).ok,true);
+  assert.equal(actor.receiveMessage({name:'compose',data:{origin:'https://chatgpt.com',selectors:['#prompt'],text:paragraphs}}).ok,true);
   editor.textContent='';
   editor.innerText='';
   actor.document.execCommand=(command,_,value)=>{
     editor.textContent=editor.innerText=value.slice(-40);
     return true;
   };
-  assert.deepEqual(actor.receiveMessage({name:'compose',data:{text}}),{ok:false,reason:'partial'});
+  assert.deepEqual(actor.receiveMessage({name:'compose',data:{origin:'https://chatgpt.com',selectors:['#prompt'],text}}),{ok:false,reason:'partial'});
   actor.document.location.origin='https://example.com';
-  assert.equal(actor.receiveMessage({name:'compose',data:{text:'x'}}).ok,false);
+  assert.equal(actor.receiveMessage({name:'compose',data:{origin:'https://chatgpt.com',selectors:['#prompt'],text:'x'}}).ok,false);
   console.log('PASS: local pairing rejects foreign origins/hosts, invalid or expired tokens and off-site cookies; composer preserves full Unicode material and existing drafts.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

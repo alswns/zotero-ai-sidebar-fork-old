@@ -1,10 +1,10 @@
-var AskGPTBridgePolicy = (() => {
-  const validDomain = domain => domain === 'chatgpt.com' || domain === '.chatgpt.com';
-  function normalizeCookies(input, now = Date.now() / 1000) {
+var AIBridgePolicy = (() => {
+  const validDomain = (domain, allowed = ['chatgpt.com']) => allowed.some(d => domain === d || domain === '.' + d);
+  function normalizeCookies(input, now = Date.now() / 1000, allowed = ['chatgpt.com']) {
     if (!Array.isArray(input) || !input.length || input.length > 120) throw new Error('Invalid session data');
     const result = [];
     for (const c of input) {
-      if (!c || !validDomain(c.domain) || c.partitionKey) throw new Error('Unexpected cookie scope');
+      if (!c || !validDomain(c.domain, allowed) || c.partitionKey) throw new Error('Unexpected cookie scope');
       if (typeof c.name !== 'string' || !c.name || c.name.length > 256 || /[\x00-\x20;=]/.test(c.name)
           || typeof c.value !== 'string' || c.value.length > 16384 || /[\r\n\x00]/.test(c.value)
           || typeof c.path !== 'string' || !c.path.startsWith('/') || c.path.length > 2048
@@ -28,4 +28,4 @@ var AskGPTBridgePolicy = (() => {
   }
   return { normalizeCookies, authorized, validDomain };
 })();
-if (typeof module !== 'undefined') module.exports = AskGPTBridgePolicy;
+if (typeof module !== 'undefined') module.exports = AIBridgePolicy;

@@ -1,4 +1,7 @@
-# 数据与安全边界
+# 数据与安全边界 / Data and security boundaries
+
+> **Zotero AI Sidebar fork note:** the text below was written for ChatGPT only. In this fork, “ChatGPT” generally means the AI site selected in preferences (ChatGPT, Claude, Gemini, Perplexity, Copilot or a custom https site). The Chrome bridge handles only the root domains `chatgpt.com`, `claude.ai` and `perplexity.ai`, one site per connection.
+
 
 ## 发布内容
 

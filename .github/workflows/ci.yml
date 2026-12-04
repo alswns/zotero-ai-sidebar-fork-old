@@ -18,7 +18,13 @@ jobs:
           node --check bootstrap.js
           node --check content/sidebar.js
           node --check chrome-bridge/background.js
+          node --check content/i18n.js
+          node --check content/sites.js
+          node --check content/shortcut.js
+          node --check content/preferences.js
           node core.test.cjs
+          node shortcut.test.cjs
+          node i18n.test.cjs
           node bridge.test.cjs
           node bridge-server.test.cjs
       - name: Package and inspect publication content

@@ -1,8 +1,9 @@
-var AskGPTChromeBridge = class {
-  constructor(onConnected) { this.onConnected = onConnected; }
+var AIChromeBridge = class {
+  constructor(onConnected, t = key => key) { this.onConnected = onConnected; this.t = t; }
 
-  start(win) {
+  start(win, domains = ['chatgpt.com']) {
     this.stop();
+    this.domains = domains;
     const { HttpServer } = ChromeUtils.importESModule('chrome://remote/content/server/httpd.sys.mjs');
     this.server = new HttpServer();
     this.token = Array.from(win.crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -33,21 +34,21 @@ var AskGPTChromeBridge = class {
     }
     // The nonce is delivered only on this loopback page, never in URLs or logs.
     const script = `const s=document.getElementById('status');
-      if (!window.chrome?.runtime?.sendMessage) { s.textContent='请先安装“Zotero ChatGPT 本机连接”扩展，再刷新此页。'; }
-      else { chrome.runtime.sendMessage('${AskGPTBridgeConfig.extensionID}', {type:'connect',token:'${this.token}'}, result => {
+      if (!window.chrome?.runtime?.sendMessage) { s.textContent=${JSON.stringify(this.t('bridgeNoExt'))}; }
+      else { chrome.runtime.sendMessage('${AIBridgeConfig.extensionID}', {type:'connect',token:'${this.token}',domains:${JSON.stringify(this.domains)}}, result => {
         const error=chrome.runtime.lastError;
-        s.textContent=error ? '未找到本机连接扩展，请安装后刷新。' : result?.ok ? '已连接。回到 Zotero 侧栏即可继续使用；这个页面可以关闭。' : result?.error || '连接未完成，请从 Zotero 重试。';
+        s.textContent=error ? ${JSON.stringify(this.t('bridgeNoExtFound'))} : result?.ok ? ${JSON.stringify(this.t('bridgeDone'))} : result?.error || ${JSON.stringify(this.t('bridgeIncomplete'))};
       }); }`;
-    const html = `<!doctype html><meta charset="utf-8"><title>连接 Zotero 与 Chrome</title>
+    const html = `<!doctype html><meta charset="utf-8"><title>${this.t('bridgeTitle')}</title>
       <style>body{font:17px system-ui;max-width:650px;margin:12vh auto;padding:28px;background:#f5f7f6;color:#172c26}h1{font-size:26px}p{line-height:1.7}.card{padding:30px;background:white;border-radius:18px}</style>
-      <div class="card"><h1>连接 Zotero 与 Chrome</h1><p id="status">正在将这个 Chrome 中的 ChatGPT 登录会话连接到本机 Zotero…</p><p>仅处理 chatgpt.com，会话直接交给本机 Zotero。不会读取密码，也不会传到第三方服务器。</p></div><script>${script}</script>`;
+      <div class="card"><h1>${this.t('bridgeTitle')}</h1><p id="status">${this.t('bridgeStatus')}</p><p>${this.t('bridgeNote')}</p></div><script>${script}</script>`;
     response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'", false);
     this.respond(response, 200, 'text/html', unescape(encodeURIComponent(html)));
   }
 
   receive(request, response) {
     const header = name => request.hasHeader(name) ? request.getHeader(name) : '';
-    const trustedOrigin = `chrome-extension://${AskGPTBridgeConfig.extensionID}`;
+    const trustedOrigin = `chrome-extension://${AIBridgeConfig.extensionID}`;
     if (header('Origin') === trustedOrigin && header('Host') === `127.0.0.1:${this.port}`) {
       response.setHeader('Access-Control-Allow-Origin', trustedOrigin, false);
       response.setHeader('Vary', 'Origin', false);
@@ -57,9 +58,9 @@ var AskGPTChromeBridge = class {
         this.respond(response, 200, 'text/plain', ''); return;
       }
     }
-    if (!AskGPTBridgePolicy.authorized({ method: request.method, host: header('Host'),
+    if (!AIBridgePolicy.authorized({ method: request.method, host: header('Host'),
       origin: header('Origin'), token: header('Authorization'), port: this.port,
-      expectedToken: this.token, expiresAt: this.expiresAt, extensionID: AskGPTBridgeConfig.extensionID })) {
+      expectedToken: this.token, expiresAt: this.expiresAt, extensionID: AIBridgeConfig.extensionID })) {
       this.respond(response, 403, 'text/plain', 'Connection rejected'); return;
     }
     try {
@@ -69,7 +70,7 @@ var AskGPTChromeBridge = class {
       const length = input.available();
       if (!length || length > 131072) throw new Error();
       const body = JSON.parse(decodeURIComponent(escape(input.readBytes(length))));
-      const cookies = AskGPTBridgePolicy.normalizeCookies(body.cookies);
+      const cookies = AIBridgePolicy.normalizeCookies(body.cookies, Date.now() / 1000, this.domains);
       const sameSite = { unspecified: Ci.nsICookie.SAMESITE_UNSET, no_restriction: Ci.nsICookie.SAMESITE_NONE,
         lax: Ci.nsICookie.SAMESITE_LAX, strict: Ci.nsICookie.SAMESITE_STRICT };
       for (const c of cookies) {

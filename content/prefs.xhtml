@@ -1,0 +1,28 @@
+<vbox id="aisidebar-prefs" xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul" xmlns:html="http://www.w3.org/1999/xhtml" flex="1">
+  <groupbox>
+    <label><html:h2 id="aisidebar-pref-title"></html:h2></label>
+    <hbox align="center">
+      <label id="aisidebar-pref-language-label" style="min-width:170px"></label>
+      <html:select id="aisidebar-pref-language"></html:select>
+    </hbox>
+    <description id="aisidebar-pref-language-help" class="description"></description>
+    <hbox align="center">
+      <label id="aisidebar-pref-site-label" style="min-width:170px"></label>
+      <html:select id="aisidebar-pref-site"></html:select>
+    </hbox>
+    <hbox align="center" id="aisidebar-pref-custom-row">
+      <label id="aisidebar-pref-custom-label" style="min-width:170px"></label>
+      <html:input id="aisidebar-pref-custom" type="url" placeholder="https://" style="flex:1"/>
+    </hbox>
+    <description id="aisidebar-pref-site-help" class="description"></description>
+    <hbox align="center">
+      <label id="aisidebar-pref-shortcut-label" style="min-width:170px"></label>
+      <html:input id="aisidebar-pref-shortcut" readonly="readonly" style="width:170px;text-align:center"/>
+      <button id="aisidebar-pref-record"></button>
+      <button id="aisidebar-pref-clear"></button>
+      <button id="aisidebar-pref-reset"></button>
+    </hbox>
+    <description id="aisidebar-pref-shortcut-help" class="description"></description>
+    <description id="aisidebar-pref-message" role="status"></description>
+  </groupbox>
+</vbox>

@@ -1,11 +1,11 @@
 {
   "addons": {
-    "chatgpt-sidebar@zotero.local": {
+    "ai-sidebar@alswns.github.io": {
       "updates": [
         {
-          "version": "1.1.4",
-          "update_link": "https://github.com/mohui666/zotero-chatgpt-sidebar/releases/download/v1.1.4/zotero-chatgpt-sidebar-1.1.4.xpi",
-          "update_hash": "sha256:8834a7b867b39f80cf78929afa7df6a043f472cc7286b244ca2ff1fb894926e7",
+          "version": "1.2.0",
+          "update_link": "https://github.com/alswns/zotero-ai-sidebar/releases/download/v1.2.0/zotero-ai-sidebar-1.2.0.xpi",
+          "update_hash": "sha256:41465f91f540d6888f3a1f92be45c3e80d4fca5a7479f567ba339907c90447ca",
           "applications": {
             "zotero": {
               "strict_min_version": "10.0",

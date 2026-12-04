@@ -61,11 +61,11 @@ configured_id = re.search(r'"extensionID"\s*:\s*"([a-p]{32})"',
                           (ROOT / "content/bridge-config.js").read_text(encoding="utf-8"))
 assert configured_id and configured_id[1] == extension_id, "Chrome extension ID mismatch"
 assert chrome["permissions"] == ["cookies"]
-assert set(chrome["host_permissions"]) == {"https://*.chatgpt.com/*", "http://127.0.0.1/*"}
+assert set(chrome["host_permissions"]) == {"https://*.chatgpt.com/*", "https://*.claude.ai/*", "https://*.perplexity.ai/*", "http://127.0.0.1/*"}
 assert chrome["externally_connectable"]["matches"] == ["http://127.0.0.1/*"]
 
 expected = {
-    f"zotero-chatgpt-sidebar-{manifest['version']}.xpi": set(build.RUNTIME_FILES),
+    f"zotero-ai-sidebar-{manifest['version']}.xpi": set(build.RUNTIME_FILES),
     f"chrome-bridge-{chrome['version']}.zip": {"chrome-bridge/" + n for n in build.BRIDGE_FILES + ["LICENSE"]},
 }
 for filename, entries in expected.items():

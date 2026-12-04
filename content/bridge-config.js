@@ -1,1 +1,1 @@
-var AskGPTBridgeConfig = {"extensionID": "fbmcpegebikianhebnafojhhepboghaj"};
+var AIBridgeConfig = {"extensionID": "gcgjkhakaddooegnckloldjimneijmdl"};
