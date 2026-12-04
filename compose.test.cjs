@@ -53,7 +53,7 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
     assert.ok(ref.prompt.indexOf('arxiv.org/abs/2310.08864') < ref.prompt.indexOf('doi.org/10.48550'));
     const edited = ref.prompt.replace(/'/g, '\u2019').replace(/"/g, '\u201D').replace(/\n\n/g, '\n\u00a0\n').replace('Open', 'Op\u200Ben');
     assert.equal(Child.matches(edited, ref.prompt), true);
-    assert.equal(Child.matches(edited.replace(/Link: \S+\n?/g, ''), ref.prompt), false);
+    assert.equal(Child.matches(edited.replace(/링크: \S+/g, ''), ref.prompt), false);
   }
   assert.equal(core.buildReference({ question: 'Q', authors: ['Only Collab Collaboration'], ids: {}, abstract: 'a' }).prompt.includes('Only Collab Collaboration'), true);
   assert.equal(Child.matches('', long, true), true, 'site consumed the paste itself');
