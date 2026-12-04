@@ -167,14 +167,16 @@ async function startup({ id, rootURI, version }, reason) {
         || (this.lastSelection?.itemID === reader.itemID ? this.lastSelection.text : '');
       let item = reader ? Zotero.Items.get(reader.itemID) : null;
       if (!item) item = main.ZoteroPane.getSelectedItems()[0] || null;
-      let details = { page: '', pageText: '' };
+      let details = { page: '', pageIndex: -1, pageText: '' };
       if (reader) {
         details = this.selectionDetails(reader);
         const last = this.lastSelection;
         // Reading the live selection can fail once the sidebar has focus; fall back to what the popup saw.
         if (last?.itemID === reader.itemID && (!details.page || !details.pageText)
             && (!selection || selection === last.text)) {
-          details = { page: details.page || last.page || '', pageText: details.pageText || last.pageText || '' };
+          details = { page: details.page || last.page || '',
+            pageIndex: details.pageIndex >= 0 ? details.pageIndex : (last.pageIndex ?? -1),
+            pageText: details.pageText || last.pageText || '' };
         }
       }
       return { item, reader, selection, ...details };
@@ -191,21 +193,60 @@ async function startup({ id, rootURI, version }, reason) {
     },
     // Page number and nearby page text for a selection; both are best effort and may be empty.
     selectionDetails(reader, doc = null, annotation = null) {
-      const out = { page: '', pageText: '' };
+      const out = { page: '', pageIndex: -1, pageText: '' };
       try {
         const internal = reader?._internalReader;
         const state = internal?._state;
         annotation = annotation || state?.primaryViewSelectionPopup?.annotation || state?.secondaryViewSelectionPopup?.annotation;
+        if (Number.isInteger(annotation?.position?.pageIndex)) out.pageIndex = annotation.position.pageIndex;
         if (annotation?.pageLabel) out.page = String(annotation.pageLabel);
-        else if (Number.isInteger(annotation?.position?.pageIndex)) out.page = String(annotation.position.pageIndex + 1);
+        else if (out.pageIndex >= 0) out.page = String(out.pageIndex + 1);
         const selection = (doc || internal?._primaryView?._iframeWindow?.document)?.getSelection?.();
         const node = selection?.anchorNode;
         const element = node?.nodeType === 1 ? node : node?.parentElement;
         const pageEl = element?.closest?.('.page');
         out.pageText = pageEl?.querySelector?.('.textLayer')?.textContent || '';
         if (!out.page && pageEl?.dataset?.pageNumber) out.page = pageEl.dataset.pageNumber;
+        if (out.pageIndex < 0 && pageEl?.dataset?.pageNumber) out.pageIndex = Number(pageEl.dataset.pageNumber) - 1;
       } catch (_) {}
       return out;
+    },
+    // Text of one PDF page, from the first source in which the selection can be located. Each failure is logged.
+    async pageContext(context, selection) {
+      const log = message => Zotero.debug('[aisidebar] context ' + message);
+      const { reader, item, pageIndex } = context;
+      const key = `${item?.id}:${pageIndex}`;
+      const attempts = [
+        ['pdfjs', async () => {
+          if (pageIndex < 0) throw new Error('page index unknown');
+          const app = reader?._internalReader?._primaryView?._iframeWindow?.wrappedJSObject?.PDFViewerApplication;
+          if (!app?.pdfDocument) throw new Error('PDFViewerApplication.pdfDocument unavailable');
+          const page = await app.pdfDocument.getPage(pageIndex + 1);
+          const content = await page.getTextContent();
+          return AICore.pageTextFromItems(content.items);
+        }],
+        ['pdfworker', async () => {
+          if (pageIndex < 0 || !item?.id) throw new Error('page index unknown');
+          const result = await Zotero.PDFWorker.getFullText(item.id, pageIndex + 1);
+          return String(result?.text || '').split('\f')[pageIndex] || '';
+        }],
+        ['textlayer', async () => context.pageText || '']
+      ];
+      this.pageCache = this.pageCache || new Map();
+      for (const [name, load] of attempts) {
+        try {
+          const cacheKey = key + ':' + name;
+          let text = this.pageCache.get(cacheKey);
+          if (text === undefined) {
+            text = await load();
+            if (text && name !== 'textlayer') this.pageCache.set(cacheKey, text);
+          }
+          const result = AICore.contextAround(text, selection);
+          if (result) { log(`source=${name} page=${pageIndex + 1} pageChars=${text.length}`); return result; }
+          log(`${name} failed: ${text ? 'selection not found in ' + text.length + ' chars' : 'empty text'}`);
+        } catch (error) { log(`${name} failed: ${error?.message || error}`); }
+      }
+      return null;
     },
     async describeItem(item) {
       if (!item) return { title: this.t('freeAsk'), abstract: "", ids: {}, authors: [], year: "" };

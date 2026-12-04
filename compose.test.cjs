@@ -111,22 +111,35 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
   assert.equal(sites.promptURL(chat, 'x'.repeat(7000)), null);
   assert.equal(sites.promptURL(sites.resolve('gemini'), 'x'), null);
   assert.equal(sites.resolve('claude').urlSends, false);
-  // Selection prompt: page, context, link, short-selection wording.
+  // Selection prompt: page, context, link, short-selection wording, sentence expansion.
   {
     const pageText = 'Intro text. ' + 'word '.repeat(200) + 'Emergent skills evaluation We test transfer. ' + 'tail '.repeat(200);
     const ctx = core.contextAround(pageText, 'Emergent skills evaluation');
-    assert.ok(ctx.before.length <= 500 && ctx.after.length <= 500 && ctx.before.length > 100 && ctx.after.startsWith('We test transfer'));
+    assert.ok(ctx.before.length <= 800 && ctx.before.length > 100 && ctx.after.length > 100 && ctx.after.startsWith('We test transfer'));
     assert.equal(core.contextAround(pageText, 'not on this page'), null);
     assert.equal(core.contextAround('', 'x'), null);
+
+    // A drag that stops mid-sentence is expanded to the full sentence; hyphenation, ligatures and abbreviations are tolerated.
+    const page = 'Table 2 shows results. We report Emergent Skills and Gener-\nalization Evaluation (row (4) vs row (7)), which we \ufb01nd encouraging. Fig. 3 shows more. Next.';
+    const cut = 'Emergent Skills and Generalization Evaluation (row (4) vs row (7)), which we';
+    const e = core.contextAround(page, cut);
+    assert.equal(e.sentence, 'We report Emergent Skills and Generalization Evaluation (row (4) vs row (7)), which we find encouraging.');
+    assert.equal(e.match, cut);
+    assert.equal(e.before, 'Table 2 shows results. We report');
+    assert.equal(core.contextAround('See Fig. 3 for e.g. more. Done here. Next one.', 'for e.g. more').sentence, 'See Fig. 3 for e.g. more.');
+    assert.ok(core.locate('aaa bbb ccc ' + 'x '.repeat(30) + 'ddd eee fff', 'aaa bbb ccc ' + 'x '.repeat(30).trim() + ' q ddd eee fff') === null);
+    assert.equal(core.pageTextFromItems([{ str: 'Hello ' }, { str: 'world', hasEOL: true }, { str: 'next' }]), 'Hello world\nnext');
+
     const args = { question: 'LONGQ', shortQuestion: 'SHORTQ', title: 'T', authors: ['A', 'B', 'C', 'D'], year: '2025',
-      ids: { doi: '10.48550/arXiv.2310.08864' }, page: '7', context: ctx, lang: 'ko', source: 'src' };
-    let r = core.buildSelection({ ...args, text: 'Emergent skills evaluation' });
-    assert.ok(r.prompt.startsWith('SHORTQ'));
+      ids: { doi: '10.48550/arXiv.2310.08864' }, page: '7', context: e, lang: 'ko', source: 'src' };
+    let r = core.buildSelection({ ...args, text: cut });
+    assert.match(r.prompt, /<논문자료>\nWe report Emergent Skills .* find encouraging\.\n<\/논문자료>/, 'full sentence is the main material');
+    assert.match(r.prompt, /\[\[Emergent Skills and Generalization Evaluation .*which we\]\]/);
     assert.match(r.prompt, /페이지: 7/);
     assert.match(r.prompt, /저자: A, B, C 외/);
     assert.match(r.prompt, /arxiv\.org\/abs\/2310\.08864/);
-    assert.match(r.prompt, /\[\[Emergent skills evaluation\]\]/);
-    assert.match(r.prompt, /<논문자료>\nEmergent skills evaluation\n<\/논문자료>/);
+    r = core.buildSelection({ ...args, text: 'Emergent skills evaluation', context: ctx });
+    assert.ok(r.prompt.startsWith('SHORTQ'));
     r = core.buildSelection({ ...args, text: 'one two three four five six seven eight nine', context: null, page: '', ids: {}, lang: 'en' });
     assert.ok(r.prompt.startsWith('LONGQ'));
     assert.doesNotMatch(r.prompt, /Page:|\[\[|Link:/);

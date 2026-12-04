@@ -224,7 +224,7 @@ var AISidebar = class {
         if (!text) { this.setStatus('needSelection'); return; }
         const { prompt, link } = AICore.buildSelection({ ...metadata, lang: AILocale.lang, text,
           question: this.t('selQuestion'), shortQuestion: this.t('selQuestionShort'), source: this.t('selectionSource'),
-          page: context.page, context: AICore.contextAround(context.pageText, text) });
+          page: context.page, context: await this.addon.pageContext(context, text) });
         Zotero.debug(`[aisidebar] selection prompt chars=${prompt.length} page=${context.page || '-'} context=${/\[\[/.test(prompt)} link=${link?.kind || '-'}`);
         await this.compose(prompt);
       } else {

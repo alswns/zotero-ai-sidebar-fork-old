@@ -1,3 +1,8 @@
+# v1.2.7 — Reliable page context for selections
+
+- Page text now comes from the reader's pdf.js (`getPage().getTextContent()`), then `Zotero.PDFWorker` for that page, then the DOM text layer. The source that worked (or why each failed) is logged as `[aisidebar] context …`.
+- The selection is located tolerantly (whitespace, line-end hyphenation, ligatures, selections spanning columns), expanded to its full sentence, and the sentence becomes the main material. Surrounding text (±500 chars) is a separate block with the selection marked `[[ ]]`.
+
 # v1.2.6 — Selection prompt with page and context
 
 - "Explain selection" now includes the page number, about ±500 characters of surrounding page text (a separate labeled block), the first 3 authors and the paper link (arXiv first when available). Selections under 8 words ask to explain the term or section in the context of the paper. Page/context are best effort; line numbers are omitted.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zotero AI Sidebar Bridge",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Only connects a Chrome sign-in session for ChatGPT, Claude or Perplexity to the local Zotero AI Sidebar. / 仅将 Chrome 的登录会话连接到本机 Zotero AI Sidebar。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6shJmgHqwoBuNeNqnkAThxkUw0ZGFPq8WrFYvWDyHeb2k84nydMaxkOc0eyzXGXxjanXe97JQ+65twxCw7/m5wIXscrK5ObR2LFeecEWVUBOTS+ugGziHAgPBjKf/xeGYI+7XqGEoyriPUWN/6VVPTzJNIb7l7wf2tMBLqK14KKOQs2cewsTesPiIVdDEwXJh4dBQDw/DcGmC7yqttK4lbHC2PAylREsz5xgDlNh28CcRlMnhkvxqSG0oXG3l2bPxu1zeemh3Aib/YtRBMubaaOqRStbqHy6h5MeHfwR6en5a7f/WpSsmQf3odOJJHohrVwXYFbox6tuEc75QmzatQIDAQAB",
   "permissions": [
