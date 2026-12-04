@@ -1,6 +1,8 @@
 var AISidebar = class {
   static COMPOSE_INTERVAL = 120;
-  static COMPOSE_ATTEMPTS = 125;
+  // Give up quickly once the page is loaded; wait longer only while it is still loading.
+  static COMPOSE_SETTLED_MS = 2500;
+  static COMPOSE_LOADING_MS = 12000;
   constructor(addon, win) {
     this.addon = addon;
     this.win = win;
@@ -149,31 +151,69 @@ var AISidebar = class {
     this.splitter.hidden = !visible;
     this.host.classList.toggle('aisidebar-visible', visible);
   }
+  // Fills the site's input box. Every attempt is logged (Zotero Help > Debug Output Logging) and the last
+  // failure reason is shown in the status line, so a failure can be diagnosed from what the user sees.
   async compose(text, doneKey = 'composed') {
     this.show();
     this.setStatus('composing');
     const request = this.request = (this.request || 0) + 1;
-    for (let attempt = 0; attempt < AISidebar.COMPOSE_ATTEMPTS; attempt++) {
+    const site = this.site, started = Date.now();
+    const method = AISites.method(Zotero.Prefs.get(AISites.METHOD_PREF, true));
+    const log = message => Zotero.debug(`[aisidebar] compose ${site.id} ${message} (+${Date.now() - started}ms)`);
+    const finish = (reason, detail) => {
+      log(`failed: ${reason}`);
+      const url = method === 'editor' || detail?.draft ? null : AISites.promptURL(site, text);
+      if (url) {
+        this.addon.copy(text);
+        this.navigate(url);
+        this.setStatus(site.urlSends ? 'urlSent' : 'urlFilled');
+        log('fell back to prompt URL');
+        return;
+      }
+      this.addon.copy(text);
+      this.setStatus(detail?.draft ? 'draft' : 'composeFailed', { reason });
+    };
+    log(`start method=${method} chars=${text.length}`);
+    if (method === 'url') {
+      const url = AISites.promptURL(site, text);
+      if (url) {
+        this.addon.copy(text);
+        this.navigate(url);
+        this.setStatus(site.urlSends ? 'urlSent' : 'urlFilled');
+        log('opened prompt URL');
+        return;
+      }
+      log('prompt URL unavailable, using the input box');
+    }
+    let reason = 'page not ready', attempts = 0;
+    while (true) {
       if (this.destroyed || request !== this.request) return;
+      attempts++;
+      const loading = !!this.browser.webProgress?.isLoadingDocument;
       try {
         const result = await this.browser.browsingContext.currentWindowGlobal
           .getActor('AISidebarCompose').sendQuery('compose', {
-            text, origin: new URL(this.site.url).origin, selectors: this.site.composer });
+            text, origin: new URL(site.url).origin, selectors: site.composer });
+        const d = result?.detail || {};
+        const info = d.selector ? `${d.tag} ${d.selector} via ${d.method} ${d.length}/${d.expected}` : '';
+        log(`attempt ${attempts} reply=${result?.ok ? 'ok' : result?.reason} ${info} loading=${loading}`);
         if (result?.ok) { this.setStatus(doneKey); return; }
-        if (result?.reason === 'unavailable') break;
-        if (result?.reason === 'draft') {
-          this.addon.copy(text);
-          this.setStatus('draft'); return;
+        if (result?.reason === 'unavailable') { reason = 'page actor unavailable (site mismatch)'; break; }
+        if (result?.reason === 'draft') { finish('draft', { draft: true }); return; }
+        if (result?.reason === 'partial' || result?.reason === 'empty') {
+          reason = `${result.reason === 'empty' ? 'editor stayed empty' : 'mismatch'} ${d.length}/${d.expected} (${d.tag}, ${d.selector})`;
+          break;
         }
-        if (result?.reason === 'partial') {
-          this.addon.copy(text);
-          this.setStatus('partial'); return;
-        }
-      } catch (_) {}
+        reason = `input box not found (${d.tried || '?'} selectors)`;
+      } catch (error) {
+        reason = 'sidebar page not reachable: ' + (error?.message || error);
+        log(`attempt ${attempts} threw ${error?.message || error} loading=${loading}`);
+      }
+      const limit = loading ? AISidebar.COMPOSE_LOADING_MS : AISidebar.COMPOSE_SETTLED_MS;
+      if (Date.now() - started > limit) break;
       await new Promise(resolve => this.win.setTimeout(resolve, AISidebar.COMPOSE_INTERVAL));
     }
-    this.addon.copy(text);
-    this.setStatus('copied');
+    finish(reason);
   }
   async contextPrompt(source, reader = null, selection = '') {
     try {

@@ -21,6 +21,8 @@
     $('site-label').textContent = t('prefSite');
     $('custom-label').textContent = t('prefCustomURL');
     $('site-help').textContent = t('prefSiteHelp');
+    $('method-label').textContent = t('prefMethod');
+    $('method-help').textContent = t('prefMethodHelp');
     $('shortcut-label').textContent = t('prefShortcut');
     $('shortcut-help').textContent = t('prefShortcutHelp');
     $('record').setAttribute('label', recording ? t('prefRecording') : t('prefRecord'));
@@ -37,6 +39,13 @@
     add(language, 'auto', t('prefAuto'));
     for (const [code, name] of Object.entries(AILocale.LANGUAGES)) add(language, code, name);
     language.value = Zotero.Prefs.get(AILocale.PREF, true) || 'auto';
+
+    const method = $('method');
+    method.replaceChildren();
+    add(method, 'auto', t('prefMethodAuto'));
+    add(method, 'editor', t('prefMethodEditor'));
+    add(method, 'url', t('prefMethodURL'));
+    method.value = AISites.method(Zotero.Prefs.get(AISites.METHOD_PREF, true));
 
     const site = $('site');
     site.replaceChildren();
@@ -96,6 +105,7 @@
       Zotero.Prefs.set(AISites.PREF, $('site').value, true);
       message(''); render();
     });
+    $('method').addEventListener('change', () => { Zotero.Prefs.set(AISites.METHOD_PREF, $('method').value, true); message(''); });
     $('custom').addEventListener('change', () => {
       const text = $('custom').value.trim();
       if (text && !AISites.parseURL(text)) { message('prefCustomInvalid'); return; }

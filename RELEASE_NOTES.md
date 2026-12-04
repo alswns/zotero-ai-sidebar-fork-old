@@ -1,3 +1,11 @@
+# v1.2.5 — Diagnostics and robust insertion
+
+- Every compose attempt is logged as `[aisidebar] compose …` (site, reply, matched selector, tag, inserted/expected length, ms). The status line shows the failure reason.
+- Gives up after about 2.5 s once the page is loaded (12 s while it is still loading) instead of up to 15 s.
+- Insertion tries insertText, then paste, then direct set; success only needs about half the text to be present. The clipboard is used only if the editor stayed empty.
+- New "Insert method" preference (auto / input box only / prompt link) with `?q=` prompt-link fallback for ChatGPT, Claude, Perplexity and Copilot.
+- More input-box selectors.
+
 # v1.2.4 — Summarize paper insertion fix
 
 - **Root cause:** v1.2.3 required short text to match exactly after insertion. AI editors autolink URLs, curl quotes (O'Neill, "Jim") and rewrite whitespace, so the check failed and the prompt went to the clipboard instead. The check now folds NFC, quotes, dashes, NBSP/zero-width characters and whitespace, then compares start/middle/end snippets (length ±3%). Nothing is ever inserted twice.

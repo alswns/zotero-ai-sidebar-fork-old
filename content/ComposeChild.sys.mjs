@@ -32,38 +32,63 @@ export class AISidebarComposeChild extends JSWindowActorChild {
     if (name !== 'compose' || typeof data?.origin !== 'string' || !data.origin.startsWith('https://')
         || this.document.location.origin !== data.origin || !Array.isArray(data.selectors)
         || typeof data?.text !== 'string' || data.text.length > 20000000) return { ok: false, reason: 'unavailable' };
+    const started = Date.now();
     const doc = this.document;
-    let editor = null;
-    for (const selector of data.selectors) {
-      try { editor = doc.querySelector(selector); } catch (_) { continue; }
-      if (editor) break;
+    let editor = null, selector = '';
+    for (const candidate of [...data.selectors, 'form [contenteditable="true"]', 'form textarea']) {
+      try { editor = doc.querySelector(candidate); } catch (_) { continue; }
+      if (editor) { selector = candidate; break; }
     }
-    if (!editor) return { ok: false, reason: 'loading' };
+    if (!editor) return { ok: false, reason: 'loading', detail: { tried: data.selectors.length + 2 } };
     const isField = editor.tagName === 'TEXTAREA' || editor.tagName === 'INPUT';
-    if ((isField ? editor.value : editor.textContent).trim()) return { ok: false, reason: 'draft' };
+    const read = () => isField ? editor.value : (editor.innerText ?? editor.textContent) || '';
+    const detail = { selector, tag: editor.tagName, field: isField, expected: AISidebarComposeChild.fold(data.text).length };
+    const done = (ok, reason, method) => {
+      const length = AISidebarComposeChild.fold(read()).length;
+      return { ok, reason, detail: { ...detail, method, length, ms: Date.now() - started } };
+    };
+    if ((isField ? editor.value : editor.textContent).trim()) return done(false, 'draft', 'none');
     editor.focus();
+    const win = editor.ownerGlobal;
+    const filled = () => AISidebarComposeChild.fold(read()).length > 0;
     // Feed the normal editor so the site's own composer state tracks the text.
     if (isField) {
       const proto = Object.getPrototypeOf(editor);
       Object.getOwnPropertyDescriptor(proto, 'value').set.call(editor, data.text);
-      editor.dispatchEvent(new editor.ownerGlobal.Event('input', { bubbles: true }));
-      return { ok: true };
+      editor.dispatchEvent(new win.Event('input', { bubbles: true }));
+      return done(filled(), filled() ? 'ok' : 'empty', 'value');
     }
-    // insertText is reliable for ordinary prompts; only very long text goes through one synthetic paste,
-    // because insertText is far slower there.
-    const win = editor.ownerGlobal;
-    let handled = false;
-    if (data.text.length >= PASTE_MIN) {
+    // insertText is reliable for ordinary prompts; very long text starts with one synthetic paste
+    // because insertText is far slower there. Each later step runs only while the editor is still empty.
+    let method = 'none', consumed = false;
+    const paste = () => {
       try {
         const clipboardData = new win.DataTransfer();
         clipboardData.setData('text/plain', data.text);
         const accepted = editor.dispatchEvent(new win.ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
         // A cancelled paste means the site consumed it itself (for example as an attachment).
-        handled = !accepted || (editor.innerText ?? editor.textContent).trim().length > 0;
+        if (!accepted) consumed = true;
+        method = 'paste';
+      } catch (_) {}
+    };
+    const insert = () => { try { doc.execCommand('insertText', false, data.text); method = 'insertText'; } catch (_) {} };
+    const steps = data.text.length >= PASTE_MIN ? [paste, insert] : [insert, paste];
+    for (const step of steps) {
+      if (filled() || consumed) break;
+      step();
+    }
+    if (!filled() && !consumed) {
+      try {
+        editor.textContent = data.text;
+        editor.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'insertText', data: data.text }));
+        method = 'textContent';
       } catch (_) {}
     }
-    if (!handled) doc.execCommand('insertText', false, data.text);
-    return { ok: AISidebarComposeChild.matches(editor.innerText ?? editor.textContent, data.text, handled), reason: 'partial' };
+    if (consumed && !filled()) return done(true, 'ok', method);
+    const length = AISidebarComposeChild.fold(read()).length;
+    const ratio = detail.expected ? length / detail.expected : 1;
+    // Any reasonable portion counts as success; only an editor that stayed empty falls back to the clipboard.
+    return done(ratio >= 0.5, length ? (ratio >= 0.5 ? 'ok' : 'partial') : 'empty', method);
   }
   // Rich editors autolink URLs, curl quotes and rewrite whitespace, so compare a folded form.
   static fold(text) {

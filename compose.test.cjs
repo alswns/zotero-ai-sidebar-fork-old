@@ -97,5 +97,19 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
   const big = 'a '.repeat(600000);
   r = run({ text: big, onPaste: (editor, event) => { editor.innerText = event.clipboardData.value; return true; } });
   assert.equal(r.result.ok, true);
+  // Diagnostics, ratio-based success and the fallback chain.
+  r = run({ text: 'short selected passage', onPaste: () => true });
+  assert.equal(r.result.detail.selector, 'x');
+  assert.equal(r.result.detail.method, 'insertText');
+  assert.equal(r.result.detail.length, r.result.detail.expected);
+
+  const sites = require('./content/sites.js');
+  assert.equal(sites.method('bogus'), 'auto');
+  assert.equal(sites.method('url'), 'url');
+  const chat = sites.resolve('chatgpt');
+  assert.equal(sites.promptURL(chat, 'a b'), 'https://chatgpt.com/?q=a%20b');
+  assert.equal(sites.promptURL(chat, 'x'.repeat(7000)), null);
+  assert.equal(sites.promptURL(sites.resolve('gemini'), 'x'), null);
+  assert.equal(sites.resolve('claude').urlSends, false);
   console.log('compose tests passed');
 })().catch(error => { console.error(error); process.exit(1); });

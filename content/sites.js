@@ -8,17 +8,30 @@ var AISites = {
   // `composer` selectors are tried in order to find the prompt box; if none match, the text is copied instead.
   sites: {
     chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/', hosts: ['chatgpt.com'], bridge: ['chatgpt.com'],
-      composer: ['#prompt-textarea[contenteditable="true"]', 'textarea#prompt-textarea'] },
+      composer: ['#prompt-textarea[contenteditable="true"]', 'div[contenteditable="true"]#prompt-textarea', 'textarea#prompt-textarea', 'textarea[name="prompt-textarea"]'],
+      promptURL: 'https://chatgpt.com/?q=', urlSends: true },
     claude: { name: 'Claude', url: 'https://claude.ai/new', hosts: ['claude.ai'], bridge: ['claude.ai'],
-      composer: ['div.ProseMirror[contenteditable="true"]', '[contenteditable="true"][role="textbox"]'] },
+      composer: ['div.ProseMirror[contenteditable="true"]', '[contenteditable="true"][role="textbox"]', 'fieldset div[contenteditable="true"]'],
+      promptURL: 'https://claude.ai/new?q=', urlSends: false },
     gemini: { name: 'Gemini', url: 'https://gemini.google.com/app', hosts: ['gemini.google.com'], bridge: null,
-      composer: ['rich-textarea .ql-editor[contenteditable="true"]', '.ql-editor[contenteditable="true"]'] },
+      composer: ['rich-textarea .ql-editor[contenteditable="true"]', '.ql-editor[contenteditable="true"]', 'div[contenteditable="true"][role="textbox"]'] },
     perplexity: { name: 'Perplexity', url: 'https://www.perplexity.ai/', hosts: ['www.perplexity.ai', 'perplexity.ai'], bridge: ['perplexity.ai'],
-      composer: ['#ask-input', 'div[contenteditable="true"][role="textbox"]', 'textarea'] },
+      composer: ['#ask-input', 'div[contenteditable="true"][role="textbox"]', 'textarea'],
+      promptURL: 'https://www.perplexity.ai/search?q=', urlSends: true },
     copilot: { name: 'Copilot', url: 'https://copilot.microsoft.com/', hosts: ['copilot.microsoft.com'], bridge: null,
-      composer: ['textarea#userInput', 'textarea', '[contenteditable="true"]'] },
+      composer: ['textarea#userInput', 'textarea[data-testid="composer-input"]', 'textarea', '[contenteditable="true"]'],
+      promptURL: 'https://copilot.microsoft.com/?q=', urlSends: true },
     custom: { name: 'Custom', url: '', hosts: [], bridge: null,
       composer: ['textarea', '[contenteditable="true"][role="textbox"]', '[contenteditable="true"]'] }
+  },
+  METHOD_PREF: 'extensions.aisidebar.insertMethod',
+  METHODS: ['auto', 'editor', 'url'],
+  method(value) { return this.METHODS.includes(value) ? value : 'auto'; },
+  // Address that pre-fills the prompt for sites that support it, or null when unsupported or too long.
+  promptURL(site, text, max = 6000) {
+    if (!site.promptURL) return null;
+    const url = site.promptURL + encodeURIComponent(text);
+    return url.length <= max ? url : null;
   },
   // Only plain https URLs without credentials are accepted.
   parseURL(text) {

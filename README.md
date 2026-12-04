@@ -6,6 +6,8 @@ English · [한국어](#한국어) · [Chrome bridge](chrome-bridge/README.md) �
 
 > This is a community fork of [mohui666/zotero-chatgpt-sidebar](https://github.com/mohui666/zotero-chatgpt-sidebar) (MIT, © original authors), extended with multi-site support, English/Korean/Chinese UI and a configurable toggle shortcut. It has a **new add-on ID** (`ai-sidebar@alswns.github.io`) and can be installed alongside the original. Not affiliated with Zotero, OpenAI, Anthropic, Google, Perplexity or Microsoft.
 
+- **Insert method** (Settings → AI Sidebar): *Auto* fills the input box and, if that fails, reopens the site with a prompt link (`?q=`); *Input box only* never navigates; *Prompt link* uses the link directly. ChatGPT, Perplexity and Copilot may send a prompt-link message automatically; Claude only pre-fills it. Troubleshooting: Zotero → Help → Debug Output Logging → Enable, repeat the action, then View Output and search for `[aisidebar]`.
+
 ## Features
 
 - **Reader-only sidebar** with the real web UI of the site you choose (history, models and sending stay on the site).
