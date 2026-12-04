@@ -149,7 +149,7 @@ var AISidebar = class {
     this.splitter.hidden = !visible;
     this.host.classList.toggle('aisidebar-visible', visible);
   }
-  async compose(text) {
+  async compose(text, doneKey = 'composed') {
     this.show();
     this.setStatus('composing');
     const request = this.request = (this.request || 0) + 1;
@@ -159,7 +159,7 @@ var AISidebar = class {
         const result = await this.browser.browsingContext.currentWindowGlobal
           .getActor('AISidebarCompose').sendQuery('compose', {
             text, origin: new URL(this.site.url).origin, selectors: this.site.composer });
-        if (result?.ok) { this.setStatus('composed'); return; }
+        if (result?.ok) { this.setStatus(doneKey); return; }
         if (result?.reason === 'unavailable') break;
         if (result?.reason === 'draft') {
           this.addon.copy(text);
@@ -179,16 +179,16 @@ var AISidebar = class {
     try {
       const context = this.addon.context(reader, selection);
       const metadata = await this.addon.describeItem(context.item);
-      let material;
       if (source === 'selection') {
-        if (!context.selection) { this.setStatus('needSelection'); return; }
-        material = { text: context.selection, source: this.t('selectionSource') };
+        const text = (context.selection || '').trim();
+        if (!text) { this.setStatus('needSelection'); return; }
+        await this.compose(AICore.buildPrompt({ title: metadata.title, text, source: this.t('selectionSource'),
+          lang: AILocale.lang, question: this.t('selQuestion') }));
       } else {
-        this.setStatus('extracting');
-        material = await this.addon.fullText(metadata.pdf);
+        // Hand over identifiers and a link rather than the paper text; instant and nothing large is pasted.
+        const { prompt, link } = AICore.buildReference({ ...metadata, lang: AILocale.lang, question: this.t('fullQuestion') });
+        await this.compose(prompt, link ? 'composed' : 'composedNoLink');
       }
-      await this.compose(AICore.buildPrompt({ title: metadata.title, ...material, lang: AILocale.lang,
-        question: this.t(source === 'selection' ? 'selQuestion' : 'fullQuestion') }));
     } catch (error) { this.setStatus(error.message || this.t('unreadable')); }
   }
   connectChrome() {

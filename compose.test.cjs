@@ -1,10 +1,27 @@
 const assert = require('node:assert/strict');
 const core = require('./content/core.js');
 
-assert.equal(core.indexComplete({ indexed: 12, total: 12 }), true);
-assert.equal(core.indexComplete({ indexed: 100, total: 240 }), false, 'partially indexed text must not be used');
-assert.equal(core.indexComplete({ indexed: 0, total: 0 }), false);
-assert.equal(core.indexComplete(null), false);
+
+// Paper summaries hand over identifiers and a link, never the paper text.
+{
+  assert.equal(core.normalizeDOI('doi:10.1038/nature12373'), '10.1038/nature12373');
+  assert.equal(core.normalizeDOI('https://doi.org/10.1038/nature12373'), '10.1038/nature12373');
+  assert.equal(core.normalizeDOI('not a doi'), '');
+  const base = { question: 'Q', title: 'A Paper', authors: ['Ada Lovelace', 'Alan Turing'], year: '2020', abstract: 'ABSTRACT TEXT', lang: 'ko' };
+  let r = core.buildReference({ ...base, ids: { doi: '10.1038/nature12373', url: 'https://example.org/p' } });
+  assert.match(r.prompt, /https:\/\/doi\.org\/10\.1038\/nature12373/);
+  assert.doesNotMatch(r.prompt, /ABSTRACT TEXT/);
+  assert.match(r.prompt, /Ada Lovelace, Alan Turing/);
+  assert.equal(r.link.kind, 'doi');
+  assert.equal(core.buildReference({ ...base, ids: { url: 'https://example.org/p' } }).link.kind, 'url');
+  assert.equal(core.buildReference({ ...base, ids: { url: 'javascript:alert(1)', arxiv: 'arXiv:2101.00001' } }).link.url, 'https://arxiv.org/abs/2101.00001');
+  assert.equal(core.buildReference({ ...base, ids: { pmid: '123456' } }).link.kind, 'pmid');
+  assert.equal(core.buildReference({ ...base, ids: { isbn: '978-0-306-40615-7' } }).link.kind, 'isbn');
+  r = core.buildReference({ ...base, ids: {} });
+  assert.equal(r.link, null);
+  assert.match(r.prompt, /ABSTRACT TEXT/);
+  assert.ok(r.prompt.length < 2000);
+}
 assert.equal(core.shortName('Perplexity'), 'Perplexity');
 assert.equal(core.shortName('very-long-hostname.example.org'), 'very-long-hostn…');
 assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
@@ -17,6 +34,14 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
   // Whitespace differences from the rich editor must not count as a partial insert.
   assert.equal(Child.matches(long.replace(/\n\n/g, '\n'), long), true);
   assert.equal(Child.matches(long.slice(0, long.length / 2), long), false);
+  // A long text missing only its middle must not pass, and a short one must match exactly.
+  const norm = long.replace(/\s+/g, ' ').trim();
+  const mid = Math.floor(norm.length / 2);
+  const hollow = norm.slice(0, mid - 20) + norm.slice(mid + 60);
+  assert.equal(Child.matches(hollow, long), false);
+  const shortText = '<논문자료>\nthe selected passage about assemblies\n</논문자료>';
+  assert.equal(Child.matches('<논문자료>\n\n</논문자료>', shortText), false, 'wrapper without the selection is a failure');
+  assert.equal(Child.matches(shortText.replace(/\n/g, '\n\n'), shortText), true);
   assert.equal(Child.matches('', long), false);
   assert.equal(Child.matches('', long, true), true, 'site consumed the paste itself');
 
@@ -48,6 +73,11 @@ assert.equal([...core.shortName('very-long-hostname.example.org')].length, 16);
 
   r = run({ text: long, onPaste: () => false });
   assert.equal(r.calls.insertText, 0, 'a paste cancelled by the site is not repeated');
+  assert.equal(r.result.ok, true);
+
+  // Ordinary prompts use insertText, not the paste path.
+  r = run({ text: 'short selected passage', onPaste: () => { throw new Error('paste must not be used'); } });
+  assert.equal(r.calls.insertText, 1);
   assert.equal(r.result.ok, true);
 
   // Large papers are not rejected any more.

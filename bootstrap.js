@@ -34,8 +34,6 @@ async function startup({ id, rootURI, version }, reason) {
     windows: new Set(),
     sidebars: new Map(),
     listeners: [],
-    textCache: new Map(),
-    pending: new Map(),
     readerKeys: new WeakSet(),
     registerActor,
     toggleObserver,
@@ -145,7 +143,7 @@ async function startup({ id, rootURI, version }, reason) {
         if (node) node.hidden = !reading;
       }
       const sidebar = this.sidebars.get(win);
-      if (sidebar) { sidebar.syncVisibility(); this.warm(win); }
+      if (sidebar) sidebar.syncVisibility();
       else if (reading && Zotero.Prefs.get('extensions.aisidebar.open', true)) this.show();
     },
     show(reader = null, selection = "") {
@@ -182,65 +180,26 @@ async function startup({ id, rootURI, version }, reason) {
       } catch (_) { return ""; }
     },
     async describeItem(item) {
-      if (!item) return { title: this.t('freeAsk'), abstract: "", pdf: null };
-      let parent = item.parentItemID ? await Zotero.Items.getAsync(item.parentItemID) : item;
-      let pdf = item.isPDFAttachment?.() ? item : null;
-      if (!pdf && parent.isRegularItem?.()) {
-        const attachment = await parent.getBestAttachment();
-        if (attachment?.isPDFAttachment()) pdf = attachment;
-      }
+      if (!item) return { title: this.t('freeAsk'), abstract: "", ids: {}, authors: [], year: "" };
+      const parent = item.parentItemID ? await Zotero.Items.getAsync(item.parentItemID) : item;
+      const field = name => { try { return parent.getField(name) || ""; } catch (_) { return ""; } };
+      const extra = field('extra');
+      const fromExtra = name => (new RegExp('^' + name + ':\\s*(\\S+)', 'im').exec(extra) || [])[1] || "";
+      const authors = (parent.getCreatorsJSON?.() || [])
+        .filter(c => !c.creatorType || c.creatorType === 'author')
+        .map(c => c.name || [c.firstName, c.lastName].filter(Boolean).join(' '))
+        .filter(Boolean);
       return {
-        title: parent.getField("title") || item.getField("title") || this.t('untitled'),
-        abstract: parent.getField("abstractNote") || "",
-        pdf
+        title: field("title") || item.getField("title") || this.t('untitled'),
+        abstract: field("abstractNote"),
+        authors,
+        year: (field('date').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1] || "",
+        ids: {
+          doi: field('DOI') || fromExtra('DOI'), url: field('url'),
+          arxiv: fromExtra('arXiv') || (field('archive') === 'arXiv' ? field('archiveID') : ''),
+          pmid: fromExtra('PMID'), isbn: field('ISBN')
+        }
       };
-    },
-    // Zotero's full-text index holds the whole document only when every page was indexed.
-    async indexedText(pdf) {
-      try {
-        const pages = await Zotero.Fulltext.getPages(pdf.id);
-        if (!AICore.indexComplete(pages)) return null;
-        const file = Zotero.Fulltext.getItemCacheFile(pdf);
-        if (!(await IOUtils.exists(file.path))) return null;
-        const text = await Zotero.File.getContentsAsync(file);
-        return text?.trim() ? { text, pages: pages.total } : null;
-      } catch (_) { return null; }
-    },
-    extract(pdf) {
-      if (!this.textCache.has(pdf.id) && !this.pending.has(pdf.id)) {
-        const job = (async () => {
-          const indexed = await this.indexedText(pdf);
-          let entry = indexed;
-          if (!entry) {
-            const result = await Zotero.PDFWorker.getFullText(pdf.id, null);
-            if (!result.text?.trim()) throw new Error(this.t('noText'));
-            entry = { text: result.text, pages: result.extractedPages || result.totalPages };
-          }
-          // Cached by document; the label is rebuilt per request so it follows the language.
-          this.textCache.set(pdf.id, entry);
-          // Bound memory while preserving the full current document.
-          if (this.textCache.size > 3) this.textCache.delete(this.textCache.keys().next().value);
-          return entry;
-        })().finally(() => this.pending.delete(pdf.id));
-        this.pending.set(pdf.id, job);
-      }
-      return this.pending.get(pdf.id) || Promise.resolve(this.textCache.get(pdf.id));
-    },
-    // Extracts in the background while the sidebar is open so a later summary starts immediately.
-    async warm(win) {
-      try {
-        if (!this.readerSelected(win) || !this.sidebars.get(win)?.requestedOpen) return;
-        const { item } = this.context();
-        const { pdf } = await this.describeItem(item);
-        if (pdf) await this.extract(pdf);
-      } catch (_) {}
-    },
-    async fullText(pdf) {
-      if (!pdf) throw new Error(this.t('noPdf'));
-      // Do not persist extracted material or send it until the user acts.
-      const cached = await this.extract(pdf);
-      return { text: cached.text, source: this.t('fullSource', {
-        pages: cached.pages ? this.t('pagesCount', { n: cached.pages }) : this.t('allPages') }) };
     },
     copy(text) {
       Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
@@ -380,7 +339,6 @@ function shutdown() {
     for (const reader of Zotero.Reader._readers || []) {
       try { reader._iframeWindow.document.querySelectorAll(".aisidebar-injected").forEach(e => e.remove()); } catch (_) {}
     }
-    AISidebarAddon.textCache.clear();
     AISidebarAddon = undefined;
   }
   try { ChromeUtils.unregisterWindowActor('AISidebarCompose'); } catch (_) {}

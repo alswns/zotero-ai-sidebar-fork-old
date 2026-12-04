@@ -1,3 +1,10 @@
+# v1.2.3 — Link-based paper summary, selection fix
+
+- **Summarize paper** no longer extracts or pastes the PDF text. It asks the AI to summarize from the title, authors, year and an https://doi.org/ link (else item URL, arXiv, PubMed, ISBN; with none of these, the abstract and a notice).
+- **Fix:** "Explain selection" could place only the wrapper and label in the input box. Short text is inserted with `insertText` again (the synthetic paste is used only above 20,000 characters), and the insertion check now requires an exact match for short text and checks interior snippets for long text. An empty selection shows the "select text first" message.
+
+Files: `zotero-ai-sidebar-1.2.3.xpi` (Zotero), `chrome-bridge-1.2.3.zip` (optional), `SHA256SUMS`.
+
 # v1.2.2 — Top-right button no longer truncated
 
 - The toolbar button now sizes to its label (no "Ch…" cropping); long custom hostnames are shortened to 16 characters. The reader toolbar and selection popup buttons use the same short name.

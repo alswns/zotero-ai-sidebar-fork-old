@@ -1,3 +1,4 @@
+const PASTE_MIN = 20000;
 const SHORTCUT_PREF = 'extensions.aisidebar.toggleShortcut';
 let shortcuts;
 // The matcher lives in shortcut.js; load it once so the page and the main window agree on what matches.
@@ -48,27 +49,36 @@ export class AISidebarComposeChild extends JSWindowActorChild {
       editor.dispatchEvent(new editor.ownerGlobal.Event('input', { bubbles: true }));
       return { ok: true };
     }
-    // Rich editors take a synthetic paste in a single transaction; insertText is far slower on long text.
+    // insertText is reliable for ordinary prompts; only very long text goes through one synthetic paste,
+    // because insertText is far slower there.
     const win = editor.ownerGlobal;
     let handled = false;
-    try {
-      const clipboardData = new win.DataTransfer();
-      clipboardData.setData('text/plain', data.text);
-      const accepted = editor.dispatchEvent(new win.ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-      // A cancelled paste means the site consumed it itself (for example as an attachment).
-      handled = !accepted || (editor.innerText ?? editor.textContent).trim().length > 0;
-    } catch (_) {}
+    if (data.text.length >= PASTE_MIN) {
+      try {
+        const clipboardData = new win.DataTransfer();
+        clipboardData.setData('text/plain', data.text);
+        const accepted = editor.dispatchEvent(new win.ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+        // A cancelled paste means the site consumed it itself (for example as an attachment).
+        handled = !accepted || (editor.innerText ?? editor.textContent).trim().length > 0;
+      } catch (_) {}
+    }
     if (!handled) doc.execCommand('insertText', false, data.text);
     return { ok: AISidebarComposeChild.matches(editor.innerText ?? editor.textContent, data.text, handled), reason: 'partial' };
   }
-  // Rich editors reformat whitespace, so compare length and both ends instead of the whole text.
+  // Rich editors reformat whitespace. Short text must match exactly (after whitespace folding); long text
+  // is checked by length plus the start, end and three interior snippets so a dropped middle is caught.
   static matches(actual, expected, handled = false) {
     const normalize = text => text.replace(/\s+/gu, ' ').trim();
     const a = normalize(actual), e = normalize(expected);
     if (!a) return handled;
     if (a === e) return true;
+    if (e.length < PASTE_MIN) return false;
+    if (a.length < e.length * 0.98 || a.length > e.length * 1.02 + 20) return false;
     const edge = Math.min(40, e.length);
-    return a.length >= e.length * 0.98 && a.length <= e.length * 1.02 + 20
-      && a.startsWith(e.slice(0, edge)) && a.endsWith(e.slice(-edge));
+    if (!a.startsWith(e.slice(0, edge)) || !a.endsWith(e.slice(-edge))) return false;
+    return [0.25, 0.5, 0.75].every(at => {
+      const start = Math.floor(e.length * at);
+      return a.includes(e.slice(start, start + 40));
+    });
   }
 }
